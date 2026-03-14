@@ -5,16 +5,7 @@ import { format } from "date-fns";
 import { GlassCard } from "@/components/GlassCard";
 import { MonthPicker } from "@/components/MonthPicker";
 import { InsightCard } from "@/components/InsightCard";
-import { 
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  AreaChart,
-  Area
-} from "recharts";
+// Recharts components removed as they were unused
 import { ShoppingBag, Tag } from "lucide-react";
 
 import { Switch } from "@/components/ui/switch";
@@ -38,6 +29,7 @@ interface InsightsData {
   insights: string[];
 }
 
+import { Record, ExpenseApiResponse, IncomeApiResponse } from "@/lib/types";
 import { 
   Dialog,
   DialogContent,
@@ -46,19 +38,6 @@ import {
 } from "@/components/ui/dialog";
 import { DetailModal } from "@/components/DetailModal";
 import { ExpenseRow } from "@/components/ExpenseRow";
-
-interface Record {
-  id: number;
-  date: string;
-  amount: number;
-  type: "expense" | "income";
-  shop: string;
-  category: string;
-  item: string;
-  notes?: string;
-  reportedAmount: number;
-}
-
 import { useCallback } from "react";
 
 export default function Insights() {
@@ -86,17 +65,26 @@ export default function Insights() {
       setData(insightsData);
       
       const combined: Record[] = [
-        ...(Array.isArray(expData) ? expData : []).map((e: any) => ({ 
-          ...e, 
-          type: "expense",
+        ...(Array.isArray(expData) ? expData : []).map((e: ExpenseApiResponse) => ({ 
+          id: e.id,
+          date: e.date,
+          amount: e.amount,
+          shop: e.shop,
+          item: e.item,
+          category: e.category,
+          type: "expense" as const,
+          notes: e.notes,
           reportedAmount: e.reportedAmount ?? e.amount
         })),
-        ...(Array.isArray(incData) ? incData : []).map((i: any) => ({ 
-          ...i, 
+        ...(Array.isArray(incData) ? incData : []).map((i: IncomeApiResponse) => ({ 
+          id: i.id,
+          date: i.date,
+          amount: i.amount,
           shop: i.source, 
           category: "Income", 
           item: i.notes || "Income",
-          type: "income",
+          type: "income" as const, 
+          notes: i.notes,
           reportedAmount: i.reportedAmount ?? i.amount
         }))
       ];
@@ -250,7 +238,7 @@ export default function Insights() {
       <DetailModal 
         isOpen={!!selectedRecord} 
         onClose={() => setSelectedRecord(null)} 
-        record={selectedRecord as any} 
+        record={selectedRecord} 
         mode={mode} 
         onRefresh={fetchInsightsData}
       />

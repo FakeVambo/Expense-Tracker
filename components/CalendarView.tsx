@@ -13,20 +13,9 @@ import {
   parseISO 
 } from "date-fns";
 import { cn } from "@/lib/utils";
-import { CategoryChip } from "./CategoryChip";
 import { GlassCard } from "./GlassCard";
+import { Record } from "@/lib/types";
 
-interface Record {
-  id: number;
-  date: string;
-  amount: number;
-  type: "expense" | "income";
-  shop: string;
-  category: string;
-  item: string;
-  notes?: string;
-  reportedAmount: number;
-}
 
 interface CalendarViewProps {
   records: Record[];

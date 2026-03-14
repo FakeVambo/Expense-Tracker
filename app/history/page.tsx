@@ -16,24 +16,13 @@ import { CalendarView } from "@/components/CalendarView";
 import { LayoutList, Calendar as CalendarIcon } from "lucide-react";
 
 import { DetailModal } from "@/components/DetailModal";
+import { Record, ExpenseApiResponse, IncomeApiResponse } from "@/lib/types";
 import { 
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-
-interface Record {
-  id: number;
-  date: string;
-  amount: number;
-  type: "expense" | "income";
-  shop: string;
-  category: string;
-  item: string;
-  notes?: string;
-  reportedAmount: number;
-}
 
 export default function History() {
   const [records, setRecords] = useState<Record[]>([]);
@@ -55,7 +44,7 @@ export default function History() {
       const incData = await incRes.json();
 
       const combined: Record[] = [
-        ...(Array.isArray(expData) ? expData : []).map((e: { id: number; date: string; amount: number; shop: string; item: string; category: string; notes?: string; reportedAmount?: number }) => ({ 
+        ...(Array.isArray(expData) ? expData : []).map((e: ExpenseApiResponse) => ({ 
           id: e.id,
           date: e.date,
           amount: e.amount,
@@ -66,7 +55,7 @@ export default function History() {
           notes: e.notes,
           reportedAmount: e.reportedAmount ?? e.amount
         })),
-        ...(Array.isArray(incData) ? incData : []).map((i: { id: number; date: string; amount: number; source: string; notes?: string; reportedAmount?: number }) => ({ 
+        ...(Array.isArray(incData) ? incData : []).map((i: IncomeApiResponse) => ({ 
           id: i.id,
           date: i.date,
           amount: i.amount,
@@ -91,8 +80,8 @@ export default function History() {
     fetchRecords();
   }, [fetchRecords]);
 
-  const handleDelete = async (e: React.MouseEvent, id: number, type: "expense" | "income") => {
-    e.stopPropagation();
+  const handleDelete = async (e: React.MouseEvent | null, id: number, type: "expense" | "income") => {
+    e?.stopPropagation();
     if (!confirm(`Delete this ${type}?`)) return;
     try {
       const endpoint = type === "expense" ? `/api/expenses/${id}` : `/api/income/${id}`;
@@ -198,7 +187,7 @@ export default function History() {
                         <ExpenseRow 
                           {...record} 
                           amount={mode === "real" ? record.amount : record.reportedAmount}
-                          onDelete={(id) => handleDelete(null as any, id, record.type)}
+                          onDelete={(id) => handleDelete(null, id, record.type)}
                           onClick={() => setSelectedRecord(record)}
                         />
                       </div>

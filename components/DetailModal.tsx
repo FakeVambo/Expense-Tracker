@@ -24,17 +24,7 @@ import {
 import { toast } from "sonner";
 import { Edit2, Save, X as CloseIcon } from "lucide-react";
 
-interface Record {
-  id: number;
-  date: string;
-  amount: number;
-  type: "expense" | "income";
-  shop: string;
-  category: string;
-  item: string;
-  notes?: string;
-  reportedAmount: number;
-}
+import { Record } from "@/lib/types";
 
 interface DetailModalProps {
   isOpen: boolean;
@@ -193,7 +183,7 @@ export function DetailModal({ isOpen, onClose, record, mode, onRefresh }: Detail
                 <div className="space-y-1">
                   <span className="text-[10px] text-white/30 uppercase font-bold tracking-tighter">Notes</span>
                   <GlassCard className="p-3 bg-white/5 border-white/5 italic text-sm">
-                    "{record.notes}"
+                    &quot;{record.notes}&quot;
                   </GlassCard>
                 </div>
               )}
