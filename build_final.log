@@ -1,0 +1,45 @@
+
+> valiyaveed@0.1.0 build
+> next build
+
+   ▲ Next.js 15.5.12
+   - Environments: .env
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 3.4s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/15) ...
+   Generating static pages (3/15) 
+   Generating static pages (7/15) 
+   Generating static pages (11/15) 
+ ✓ Generating static pages (15/15)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                    10.5 kB         231 kB
+├ ○ /_not-found                            995 B         103 kB
+├ ○ /add                                 32.6 kB         201 kB
+├ ƒ /api/budget                            150 B         102 kB
+├ ƒ /api/categories                        150 B         102 kB
+├ ƒ /api/debts                             150 B         102 kB
+├ ƒ /api/debts/[id]                        150 B         102 kB
+├ ƒ /api/expenses                          150 B         102 kB
+├ ƒ /api/expenses/[id]                     150 B         102 kB
+├ ƒ /api/income                            150 B         102 kB
+├ ƒ /api/income/[id]                       150 B         102 kB
+├ ƒ /api/insights                          150 B         102 kB
+├ ƒ /api/shops                             150 B         102 kB
+├ ○ /debts                               5.83 kB         132 kB
+├ ○ /history                             4.22 kB         130 kB
+└ ○ /insights                            6.18 kB         223 kB
++ First Load JS shared by all             102 kB
+  ├ chunks/255-091853b4155593e2.js       45.7 kB
+  ├ chunks/4bd1b696-409494caf8c83275.js  54.2 kB
+  └ other shared chunks (total)          2.05 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

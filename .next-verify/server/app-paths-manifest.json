@@ -1,0 +1,18 @@
+{
+  "/_not-found/page": "app/_not-found/page.js",
+  "/api/auth/logout/route": "app/api/auth/logout/route.js",
+  "/api/auth/login/route": "app/api/auth/login/route.js",
+  "/api/transactions/pay/route": "app/api/transactions/pay/route.js",
+  "/api/auth/setup/route": "app/api/auth/setup/route.js",
+  "/api/dashboard/route": "app/api/dashboard/route.js",
+  "/api/history/route": "app/api/history/route.js",
+  "/api/batches/route": "app/api/batches/route.js",
+  "/api/balances/route": "app/api/balances/route.js",
+  "/api/usage/route": "app/api/usage/route.js",
+  "/history/page": "app/history/page.js",
+  "/purchases/page": "app/purchases/page.js",
+  "/page": "app/page.js",
+  "/sign-in/page": "app/sign-in/page.js",
+  "/usage/page": "app/usage/page.js",
+  "/balances/page": "app/balances/page.js"
+}

@@ -1,0 +1,45 @@
+
+> valiyaveed@0.1.0 build
+> next build
+
+   ▲ Next.js 15.5.12
+   - Environments: .env
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 3.3s
+   Linting and checking validity of types ...
+
+./app/api/debts/route.ts
+10:14  Warning: '_error' is defined but never used.  @typescript-eslint/no-unused-vars
+26:14  Warning: '_error' is defined but never used.  @typescript-eslint/no-unused-vars
+
+./app/api/expenses/route.ts
+27:14  Warning: '_error' is defined but never used.  @typescript-eslint/no-unused-vars
+43:14  Warning: '_error' is defined but never used.  @typescript-eslint/no-unused-vars
+
+./app/debts/page.tsx
+63:14  Warning: '_error' is defined but never used.  @typescript-eslint/no-unused-vars
+78:14  Warning: '_error' is defined but never used.  @typescript-eslint/no-unused-vars
+
+./components/CategoryChip.tsx
+1:10  Warning: 'cn' is defined but never used.  @typescript-eslint/no-unused-vars
+
+./components/DebtCard.tsx
+2:24  Warning: 'User' is defined but never used.  @typescript-eslint/no-unused-vars
+
+info  - Need to disable some ESLint rules? Learn more here: https://nextjs.org/docs/app/api-reference/config/eslint#disabling-rules
+Failed to compile.
+
+./drizzle.config.ts:11:5
+Type error: Argument of type '{ schema: string; out: string; dialect: "sqlite"; dbCredentials: { url: string; authToken: string; }; }' is not assignable to parameter of type 'Config'.
+  Types of property 'dbCredentials' are incompatible.
+    Object literal may only specify known properties, and 'authToken' does not exist in type '{ url: string; } | { accountId: string; databaseId: string; token: string; }'.
+
+[0m [90m  9 |[39m   dbCredentials[33m:[39m {
+ [90m 10 |[39m     url[33m:[39m process[33m.[39menv[33m.[39m[33mTURSO_DATABASE_URL[39m[33m![39m[33m,[39m
+[31m[1m>[22m[39m[90m 11 |[39m     authToken[33m:[39m process[33m.[39menv[33m.[39m[33mTURSO_AUTH_TOKEN[39m[33m![39m[33m,[39m
+ [90m    |[39m     [31m[1m^[22m[39m
+ [90m 12 |[39m   }[33m,[39m
+ [90m 13 |[39m })[33m;[39m
+ [90m 14 |[39m[0m
+Next.js build worker exited with code: 1 and signal: null
