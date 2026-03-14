@@ -11,6 +11,18 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CalendarView } from "@/components/CalendarView";
+import { LayoutList, Calendar as CalendarIcon } from "lucide-react";
+
+import { DetailModal } from "@/components/DetailModal";
+import { 
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
 interface Record {
   id: number;
   date: string;
@@ -29,6 +41,8 @@ export default function History() {
   const [filter, setFilter] = useState("");
   const [mode, setMode] = useState<"real" | "home">("real");
   const [loading, setLoading] = useState(true);
+  const [selectedRecord, setSelectedRecord] = useState<Record | null>(null);
+  const [filteredList, setFilteredList] = useState<{ title: string; items: Record[] } | null>(null);
 
   const fetchRecords = useCallback(async () => {
     setLoading(true);
@@ -41,7 +55,7 @@ export default function History() {
       const incData = await incRes.json();
 
       const combined: Record[] = [
-        ...(Array.isArray(expData) ? expData : []).map((e: { id: number; date: string; amount: number; shop: string; item: string; category: string; reportedAmount?: number }) => ({ 
+        ...(Array.isArray(expData) ? expData : []).map((e: { id: number; date: string; amount: number; shop: string; item: string; category: string; notes?: string; reportedAmount?: number }) => ({ 
           id: e.id,
           date: e.date,
           amount: e.amount,
@@ -49,6 +63,7 @@ export default function History() {
           item: e.item,
           category: e.category,
           type: "expense" as const,
+          notes: e.notes,
           reportedAmount: e.reportedAmount ?? e.amount
         })),
         ...(Array.isArray(incData) ? incData : []).map((i: { id: number; date: string; amount: number; source: string; notes?: string; reportedAmount?: number }) => ({ 
@@ -59,6 +74,7 @@ export default function History() {
           category: "Income", 
           item: i.notes || "Income",
           type: "income" as const, 
+          notes: i.notes,
           reportedAmount: i.reportedAmount ?? i.amount
         }))
       ];
@@ -75,7 +91,8 @@ export default function History() {
     fetchRecords();
   }, [fetchRecords]);
 
-  const handleDelete = async (id: number, type: "expense" | "income") => {
+  const handleDelete = async (e: React.MouseEvent, id: number, type: "expense" | "income") => {
+    e.stopPropagation();
     if (!confirm(`Delete this ${type}?`)) return;
     try {
       const endpoint = type === "expense" ? `/api/expenses/${id}` : `/api/income/${id}`;
@@ -149,38 +166,104 @@ export default function History() {
         </GlassCard>
       </div>
 
-      <div className="space-y-8">
-        {loading ? (
-          <div className="text-center py-20 text-white/20">Loading expenses...</div>
-        ) : Object.keys(grouped).length > 0 ? (
-          Object.keys(grouped).sort((a,b) => b.localeCompare(a)).map(date => (
-            <div key={date} className="space-y-4">
-              <h3 className="text-sm font-bold text-white/40 uppercase tracking-widest pl-2">
-                {format(parseISO(date), "EEEE, dd MMMM")}
-              </h3>
-              <GlassCard className="p-0">
-                {grouped[date].map((record: Record) => (
-                  <div key={record.id} className="relative group">
-                    <div className={cn(
-                      "absolute left-0 top-0 bottom-0 w-1 rounded-full",
-                      record.type === "expense" ? "bg-red-500/50" : "bg-emerald-500/50"
-                    )} />
-                    <ExpenseRow 
-                      {...record} 
-                      amount={mode === "real" ? record.amount : record.reportedAmount}
-                      onDelete={() => handleDelete(record.id, record.type)}
-                    />
-                  </div>
-                ))}
-              </GlassCard>
-            </div>
-          ))
-        ) : (
-          <div className="text-center py-20 bg-white/5 rounded-2xl border border-dashed border-white/10 text-white/20">
-            No expenses found for this month.
+      <Tabs defaultValue="list" className="w-full">
+        <TabsList className="bg-white/5 border border-white/10 p-1 rounded-xl mb-6">
+          <TabsTrigger value="list" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-black data-[state=active]:font-bold transition-all">
+            <LayoutList size={16} />
+            <span>List View</span>
+          </TabsTrigger>
+          <TabsTrigger value="calendar" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-black data-[state=active]:font-bold transition-all">
+            <CalendarIcon size={16} />
+            <span>Calendar View</span>
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="list">
+          <div className="space-y-8">
+            {loading ? (
+              <div className="text-center py-20 text-white/20">Loading expenses...</div>
+            ) : Object.keys(grouped).length > 0 ? (
+              Object.keys(grouped).sort((a,b) => b.localeCompare(a)).map(date => (
+                <div key={date} className="space-y-4">
+                  <h3 className="text-sm font-bold text-white/40 uppercase tracking-widest pl-2">
+                    {format(parseISO(date), "EEEE, dd MMMM")}
+                  </h3>
+                  <GlassCard className="p-0">
+                    {grouped[date].map((record: Record) => (
+                      <div key={record.id} className="relative group">
+                        <div className={cn(
+                          "absolute left-0 top-0 bottom-0 w-1 rounded-full",
+                          record.type === "expense" ? "bg-red-500/50" : "bg-emerald-500/50"
+                        )} />
+                        <ExpenseRow 
+                          {...record} 
+                          amount={mode === "real" ? record.amount : record.reportedAmount}
+                          onDelete={(id) => handleDelete(null as any, id, record.type)}
+                          onClick={() => setSelectedRecord(record)}
+                        />
+                      </div>
+                    ))}
+                  </GlassCard>
+                </div>
+              ))
+            ) : (
+              <div className="text-center py-20 bg-white/5 rounded-2xl border border-dashed border-white/10 text-white/20">
+                No expenses found for this month.
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </TabsContent>
+
+        <TabsContent value="calendar">
+          {loading ? (
+            <div className="text-center py-20 text-white/20">Loading calendar...</div>
+          ) : (
+            <CalendarView 
+              records={filteredRecords} 
+              currentMonth={month} 
+              mode={mode} 
+              onDayClick={(dayRecords) => {
+                const dateStr = format(parseISO(dayRecords[0].date), "dd MMMM yyyy");
+                setFilteredList({ title: `Records for ${dateStr}`, items: dayRecords });
+              }}
+            />
+          )}
+        </TabsContent>
+      </Tabs>
+
+      {/* List Modal for day items */}
+      <Dialog open={!!filteredList} onOpenChange={() => setFilteredList(null)}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{filteredList?.title}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            {filteredList?.items.map((record) => (
+              <div 
+                key={record.id} 
+                className="cursor-pointer"
+                onClick={() => {
+                  setSelectedRecord(record);
+                  setFilteredList(null);
+                }}
+              >
+                <ExpenseRow 
+                  {...record} 
+                  amount={mode === "real" ? record.amount : record.reportedAmount}
+                />
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <DetailModal 
+        isOpen={!!selectedRecord} 
+        onClose={() => setSelectedRecord(null)} 
+        record={selectedRecord} 
+        mode={mode} 
+        onRefresh={fetchRecords}
+      />
     </div>
   );
 }

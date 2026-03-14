@@ -61,27 +61,61 @@ export async function GET(req: Request) {
       .filter(e => e.date === todayStr)
       .reduce((sum, e) => sum + e.reportedAmount, 0);
 
-    // 6. Aggregates (using Real amounts for charts by default, can be toggled in UI)
+    // 6. Aggregates
     const spendByCategoryMapReal: Record<string, number> = {};
     const spendByCategoryMapHome: Record<string, number> = {};
+    const spendByShopMapReal: Record<string, number> = {};
+    const spendByShopMapHome: Record<string, number> = {};
 
     dailyExpensesRes.forEach(e => {
       spendByCategoryMapReal[e.category] = (spendByCategoryMapReal[e.category] || 0) + e.amount;
       spendByCategoryMapHome[e.category] = (spendByCategoryMapHome[e.category] || 0) + e.reportedAmount;
+      
+      const shop = e.shop || "Unknown";
+      spendByShopMapReal[shop] = (spendByShopMapReal[shop] || 0) + e.amount;
+      spendByShopMapHome[shop] = (spendByShopMapHome[shop] || 0) + e.reportedAmount;
     });
 
-    const spendByCategoryReal = Object.entries(spendByCategoryMapReal).map(([category, total]) => ({ category, total }));
-    const spendByCategoryHome = Object.entries(spendByCategoryMapHome).map(([category, total]) => ({ category, total }));
+    const spendByCategoryReal = Object.entries(spendByCategoryMapReal)
+      .map(([category, total]) => ({ category, total }))
+      .sort((a, b) => b.total - a.total);
+    const spendByCategoryHome = Object.entries(spendByCategoryMapHome)
+      .map(([category, total]) => ({ category, total }))
+      .sort((a, b) => b.total - a.total);
+      
+    const spendByShopReal = Object.entries(spendByShopMapReal)
+      .map(([shop, total]) => ({ shop, total }))
+      .sort((a, b) => b.total - a.total);
+    const spendByShopHome = Object.entries(spendByShopMapHome)
+      .map(([shop, total]) => ({ shop, total }))
+      .sort((a, b) => b.total - a.total);
 
     // 7. Dynamic Insights (using Real data)
     const insights: string[] = [];
-    const topCategoryReal = spendByCategoryReal.sort((a, b) => b.total - a.total)[0] || null;
+    const topCategoryReal = spendByCategoryReal[0] || null;
+    const topShopReal = spendByShopReal[0] || null;
     
-    if (topCategoryReal) insights.push(`${topCategoryReal.category} is your biggest category (₹${topCategoryReal.total.toFixed(0)}).`);
+    if (topCategoryReal) {
+      insights.push(`${topCategoryReal.category} is your biggest category (₹${topCategoryReal.total.toFixed(0)}).`);
+    }
     
+    if (topShopReal && topShopReal.shop !== "Unknown") {
+      insights.push(`You spent the most at ${topShopReal.shop} (₹${topShopReal.total.toFixed(0)}).`);
+    }
+
     if (totalReceivedReal > 0) {
-      if (remainingReal < 0) insights.push(`Real balance: 你已经超支 ₹${Math.abs(remainingReal).toFixed(0)}!`);
-      else if (savingsRateReal > 50) insights.push(`Outstanding! You saved ${savingsRateReal.toFixed(0)}% of your real income.`);
+      if (remainingReal < 0) {
+        insights.push(`You have exceeded your budget by ₹${Math.abs(remainingReal).toFixed(0)}!`);
+      } else if (savingsRateReal > 50) {
+        insights.push(`Outstanding! You saved ${savingsRateReal.toFixed(0)}% of your real income.`);
+      } else if (savingsRateReal > 20) {
+        insights.push(`Good job! You've saved ${savingsRateReal.toFixed(0)}% so far.`);
+      }
+    }
+
+    if (dailyExpensesRes.length > 0) {
+      const avgSpent = totalSpentReal / (isCurrentMonth ? today.getDate() : lastDay.getDate());
+      insights.push(`Your average daily spending is ₹${avgSpent.toFixed(0)}.`);
     }
 
     return NextResponse.json({
@@ -93,6 +127,7 @@ export async function GET(req: Request) {
         suggestedDailyLimit: suggestedDailyLimitReal,
         todaySpent: todaySpentReal,
         spendByCategory: spendByCategoryReal,
+        spendByShop: spendByShopReal,
       },
       home: {
         totalReceived: totalReceivedHome,
@@ -102,6 +137,7 @@ export async function GET(req: Request) {
         suggestedDailyLimit: suggestedDailyLimitHome,
         todaySpent: todaySpentHome,
         spendByCategory: spendByCategoryHome,
+        spendByShop: spendByShopHome,
       },
       insights
     });
