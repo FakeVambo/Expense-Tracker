@@ -63,6 +63,7 @@ export default function AddRecord() {
         ? { 
             ...formData, 
             item: formData.item || formData.category || "Expense",
+            shop: showShop ? formData.shop : "N/A",
             amount: parseFloat(formData.amount),
             month: formData.date.slice(0, 7)
           }
@@ -131,6 +132,7 @@ export default function AddRecord() {
       toast.error("Failed to add category");
     }
   };
+  const showShop = type === "expense" && formData.category && !["Transport", "Bills", "Rent", "Subscriptions", "Insurance", "Taxes"].includes(formData.category);
 
   return (
     <div className="max-w-2xl mx-auto space-y-8 pb-20">
@@ -214,69 +216,78 @@ export default function AddRecord() {
                   />
                 </div>
 
-                <div className="grid md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <Label>Shop</Label>
-                    {!isAddingShop ? (
-                      <Select 
-                        onValueChange={(v: string) => v === "NEW" ? setIsAddingShop(true) : setFormData({ ...formData, shop: v })} 
-                        required
-                        value={formData.shop}
-                      >
-                        <SelectTrigger className="bg-white/5 border-white/10">
-                          <SelectValue placeholder="Select Shop" />
-                        </SelectTrigger>
-                        <SelectContent className="bg-[#050810] border-white/10">
-                          {shops.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
-                          <SelectItem value="NEW" className="text-primary font-bold">+ Add New Shop</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    ) : (
-                      <div className="flex gap-2">
-                        <Input 
-                          placeholder="New shop name" 
-                          autoFocus
-                          value={newShopName}
-                          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewShopName(e.target.value)}
-                          className="bg-white/5 border-white/10"
-                        />
-                        <Button type="button" onClick={handleAddShop} size="sm">Add</Button>
-                        <Button type="button" variant="ghost" size="sm" onClick={() => setIsAddingShop(false)}>×</Button>
-                      </div>
-                    )}
-                  </div>
+                  <div className="grid md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                      <Label>Category</Label>
+                      {!isAddingCategory ? (
+                        <Select 
+                          onValueChange={(v: string) => v === "NEW" ? setIsAddingCategory(true) : setFormData({ ...formData, category: v })} 
+                          required
+                          value={formData.category}
+                        >
+                          <SelectTrigger className="bg-white/5 border-white/10">
+                            <SelectValue placeholder="Select Category" />
+                          </SelectTrigger>
+                          <SelectContent className="bg-[#050810] border-white/10">
+                            {categories.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
+                            <SelectItem value="NEW" className="text-secondary font-bold">+ Add New Category</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <div className="flex gap-2">
+                          <Input 
+                            placeholder="New category" 
+                            autoFocus
+                            value={newCategoryName}
+                            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewCategoryName(e.target.value)}
+                            className="bg-white/5 border-white/10"
+                          />
+                          <Button type="button" onClick={handleAddCategory} size="sm">Add</Button>
+                          <Button type="button" variant="ghost" size="sm" onClick={() => setIsAddingCategory(false)}>×</Button>
+                        </div>
+                      )}
+                    </div>
 
-                  <div className="space-y-2">
-                    <Label>Category</Label>
-                    {!isAddingCategory ? (
-                      <Select 
-                        onValueChange={(v: string) => v === "NEW" ? setIsAddingCategory(true) : setFormData({ ...formData, category: v })} 
-                        required
-                        value={formData.category}
-                      >
-                        <SelectTrigger className="bg-white/5 border-white/10">
-                          <SelectValue placeholder="Select Category" />
-                        </SelectTrigger>
-                        <SelectContent className="bg-[#050810] border-white/10">
-                          {categories.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
-                          <SelectItem value="NEW" className="text-secondary font-bold">+ Add New Category</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    ) : (
-                      <div className="flex gap-2">
-                        <Input 
-                          placeholder="New category" 
-                          autoFocus
-                          value={newCategoryName}
-                          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewCategoryName(e.target.value)}
-                          className="bg-white/5 border-white/10"
-                        />
-                        <Button type="button" onClick={handleAddCategory} size="sm">Add</Button>
-                        <Button type="button" variant="ghost" size="sm" onClick={() => setIsAddingCategory(false)}>×</Button>
-                      </div>
-                    )}
+                    <AnimatePresence>
+                      {showShop && (
+                        <motion.div 
+                          initial={{ opacity: 0, scale: 0.95 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.95 }}
+                          className="space-y-2"
+                        >
+                          <Label>Shop</Label>
+                          {!isAddingShop ? (
+                            <Select 
+                              onValueChange={(v: string) => v === "NEW" ? setIsAddingShop(true) : setFormData({ ...formData, shop: v })} 
+                              required
+                              value={formData.shop}
+                            >
+                              <SelectTrigger className="bg-white/5 border-white/10">
+                                <SelectValue placeholder="Select Shop" />
+                              </SelectTrigger>
+                              <SelectContent className="bg-[#050810] border-white/10">
+                                {shops.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
+                                <SelectItem value="NEW" className="text-primary font-bold">+ Add New Shop</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          ) : (
+                            <div className="flex gap-2">
+                              <Input 
+                                placeholder="New shop name" 
+                                autoFocus
+                                value={newShopName}
+                                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewShopName(e.target.value)}
+                                className="bg-white/5 border-white/10"
+                              />
+                              <Button type="button" onClick={handleAddShop} size="sm">Add</Button>
+                              <Button type="button" variant="ghost" size="sm" onClick={() => setIsAddingShop(false)}>×</Button>
+                            </div>
+                          )}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
-                </div>
               </motion.div>
             ) : (
               <motion.div
