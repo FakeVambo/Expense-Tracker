@@ -15,7 +15,8 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { Plus, Minus, ArrowLeft } from "lucide-react";
+import { Plus, Minus, ArrowLeft, Eye, EyeOff } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -32,7 +33,9 @@ export default function AddRecord() {
     item: "",   // for expense
     shop: "",   // for expense
     category: "", // for expense
-    notes: ""
+    notes: "",
+    reportedAmount: "",
+    visibleToHome: true
   });
 
   const [isAddingShop, setIsAddingShop] = useState(false);
@@ -65,11 +68,13 @@ export default function AddRecord() {
             item: formData.item || formData.category || "Expense",
             shop: showShop ? formData.shop : "N/A",
             amount: parseFloat(formData.amount),
+            reportedAmount: formData.visibleToHome ? parseFloat(formData.reportedAmount || formData.amount) : 0,
             month: formData.date.slice(0, 7)
           }
         : {
             source: formData.source,
             amount: parseFloat(formData.amount),
+            reportedAmount: formData.visibleToHome ? parseFloat(formData.amount) : 0,
             date: formData.date,
             month: formData.date.slice(0, 7),
             notes: formData.notes
@@ -310,6 +315,46 @@ export default function AddRecord() {
               </motion.div>
             )}
           </AnimatePresence>
+
+          <div className="p-4 bg-white/5 rounded-2xl border border-white/10 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                {formData.visibleToHome ? <Eye className="text-secondary" size={18} /> : <EyeOff className="text-white/40" size={18} />}
+                <div>
+                  <Label className="text-sm font-bold">Report to Home</Label>
+                  <p className="text-xs text-white/40">Should this show in your parent-facing balance?</p>
+                </div>
+              </div>
+              <Switch 
+                checked={formData.visibleToHome}
+                onCheckedChange={(checked) => setFormData({ ...formData, visibleToHome: checked })}
+              />
+            </div>
+
+            <AnimatePresence>
+              {formData.visibleToHome && type === "expense" && (
+                <motion.div 
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  className="pt-4 border-t border-white/10 space-y-2 overflow-hidden"
+                >
+                  <Label className="text-xs text-white/40 uppercase tracking-wider">Reported Amount (Parent Mode)</Label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40">₹</span>
+                    <Input 
+                      type="number"
+                      placeholder={formData.amount || "0.00"}
+                      value={formData.reportedAmount}
+                      onChange={(e) => setFormData({ ...formData, reportedAmount: e.target.value })}
+                      className="bg-white/10 border-white/20 pl-7 text-secondary font-bold"
+                    />
+                  </div>
+                  <p className="text-[10px] text-white/40">Keep this empty to report the actual amount.</p>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
 
           <div className="space-y-2">
             <Label>Notes (Optional)</Label>

@@ -15,6 +15,7 @@ export const expenses = sqliteTable('expenses', {
   item: text('item').notNull(),
   category: text('category').notNull(),
   amount: real('amount').notNull(),
+  reportedAmount: real('reported_amount').notNull(),
   notes: text('notes'),
   createdAt: text('created_at').notNull(),
 });
@@ -53,6 +54,7 @@ export const income = sqliteTable('income', {
   month: text('month').notNull(),
   source: text('source').notNull(),
   amount: real('amount').notNull(),
+  reportedAmount: real('reported_amount').notNull(),
   notes: text('notes'),
   createdAt: text('created_at').notNull(),
 });

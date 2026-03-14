@@ -24,7 +24,8 @@ export async function GET(req: Request) {
       .orderBy(expenses.date);
 
     return NextResponse.json(allExpenses);
-    } catch {
+    } catch (error) {
+      console.error("Expenses Error:", error);
       return NextResponse.json({ error: "Failed to fetch expenses" }, { status: 500 });
     }
 }
@@ -36,6 +37,7 @@ export async function POST(req: Request) {
       .insert(expenses)
       .values({
         ...data,
+        reportedAmount: data.reportedAmount ?? data.amount,
         createdAt: new Date().toISOString(),
       })
       .returning();

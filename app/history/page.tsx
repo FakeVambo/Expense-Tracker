@@ -7,6 +7,7 @@ import { ExpenseRow } from "@/components/ExpenseRow";
 import { MonthPicker } from "@/components/MonthPicker";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -19,12 +20,14 @@ interface Record {
   category: string;
   item: string;
   notes?: string;
+  reportedAmount: number;
 }
 
 export default function History() {
   const [records, setRecords] = useState<Record[]>([]);
   const [month, setMonth] = useState(format(new Date(), "yyyy-MM"));
   const [filter, setFilter] = useState("");
+  const [mode, setMode] = useState<"real" | "home">("real");
   const [loading, setLoading] = useState(true);
 
   const fetchRecords = useCallback(async () => {
@@ -38,8 +41,26 @@ export default function History() {
       const incData = await incRes.json();
 
       const combined: Record[] = [
-        ...(Array.isArray(expData) ? expData : []).map((e: { id: number; date: string; amount: number; shop: string; item: string; category: string }) => ({ ...e, type: "expense" as const })),
-        ...(Array.isArray(incData) ? incData : []).map((i: { id: number; date: string; amount: number; source: string; notes?: string }) => ({ ...i, type: "income" as const, shop: i.source, category: "Income", item: i.notes || "Income" }))
+        ...(Array.isArray(expData) ? expData : []).map((e: { id: number; date: string; amount: number; shop: string; item: string; category: string; reportedAmount?: number }) => ({ 
+          id: e.id,
+          date: e.date,
+          amount: e.amount,
+          shop: e.shop,
+          item: e.item,
+          category: e.category,
+          type: "expense" as const,
+          reportedAmount: e.reportedAmount ?? e.amount
+        })),
+        ...(Array.isArray(incData) ? incData : []).map((i: { id: number; date: string; amount: number; source: string; notes?: string; reportedAmount?: number }) => ({ 
+          id: i.id,
+          date: i.date,
+          amount: i.amount,
+          shop: i.source, 
+          category: "Income", 
+          item: i.notes || "Income",
+          type: "income" as const, 
+          reportedAmount: i.reportedAmount ?? i.amount
+        }))
       ];
 
       setRecords(combined.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
@@ -74,8 +95,8 @@ export default function History() {
     e.category.toLowerCase().includes(filter.toLowerCase())
   );
 
-  const totalSpent = filteredRecords.filter(r => r.type === "expense").reduce((sum, e) => sum + e.amount, 0);
-  const totalIncome = filteredRecords.filter(r => r.type === "income").reduce((sum, e) => sum + e.amount, 0);
+  const totalSpent = filteredRecords.filter(r => r.type === "expense").reduce((sum, e) => sum + (mode === "real" ? e.amount : e.reportedAmount), 0);
+  const totalIncome = filteredRecords.filter(r => r.type === "income").reduce((sum, e) => sum + (mode === "real" ? e.amount : e.reportedAmount), 0);
 
   // Group by date
   const grouped = filteredRecords.reduce((groups: { [key: string]: Record[] }, record) => {
@@ -92,7 +113,22 @@ export default function History() {
           <h1 className="text-3xl font-bold font-heading">History</h1>
           <p className="text-white/40">Showing all records for this month</p>
         </div>
-        <MonthPicker currentMonth={month} onChange={setMonth} />
+        
+        <div className="flex items-center gap-4">
+          <div className={cn(
+            "flex items-center gap-3 px-4 py-2 rounded-2xl border transition-all duration-300",
+            mode === "real" ? "bg-white/5 border-white/10" : "bg-secondary/10 border-secondary/30 glow-secondary"
+          )}>
+            <span className={cn("text-xs font-bold", mode === "home" ? "text-secondary" : "text-white/60")}>
+              {mode === "real" ? "Real" : "Home"}
+            </span>
+            <Switch 
+              checked={mode === "home"}
+              onCheckedChange={(checked: boolean) => setMode(checked ? "home" : "real")}
+            />
+          </div>
+          <MonthPicker currentMonth={month} onChange={setMonth} />
+        </div>
       </header>
 
       <div className="flex flex-col md:flex-row gap-4">
@@ -131,6 +167,7 @@ export default function History() {
                     )} />
                     <ExpenseRow 
                       {...record} 
+                      amount={mode === "real" ? record.amount : record.reportedAmount}
                       onDelete={() => handleDelete(record.id, record.type)}
                     />
                   </div>

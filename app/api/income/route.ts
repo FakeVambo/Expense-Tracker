@@ -21,11 +21,12 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { source, amount, date, month, notes } = body;
+    const { source, amount, reportedAmount, date, month, notes } = body;
 
     const newIncome = await db.insert(income).values({
       source,
       amount,
+      reportedAmount: reportedAmount ?? amount,
       date,
       month,
       notes,

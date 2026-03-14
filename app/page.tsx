@@ -9,8 +9,11 @@ import {
   Plus,
   PieChart as PieChartIcon,
   ArrowRight,
-  TrendingUp
+  TrendingUp,
+  Eye,
+  EyeOff
 } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import { StatCard } from "@/components/StatCard";
 import { GlassCard } from "@/components/GlassCard";
 import { ExpenseRow } from "@/components/ExpenseRow";
@@ -19,16 +22,15 @@ import {
   Pie, 
   Cell, 
   ResponsiveContainer, 
-  BarChart, 
-  Bar,
-  XAxis, 
   Tooltip
 } from "recharts";
+import { cn } from "@/lib/utils";
 import Link from "next/link";
 interface Record {
   id: number;
   date: string;
   amount: number;
+  reportedAmount: number;
   type: "expense" | "income";
   shop: string;
   category: string;
@@ -36,20 +38,25 @@ interface Record {
   notes?: string;
 }
 
-interface DashboardData {
+interface InsightMode {
   totalReceived: number;
-  totalIncome: number; // Added
   totalSpent: number;
   remaining: number;
   savingsRate: number;
   suggestedDailyLimit: number;
-  spendByShop: { shop: string; total: number }[];
+  todaySpent: number;
   spendByCategory: { category: string; total: number }[];
-  todaySpent: number; // Added
+}
+
+interface DashboardData {
+  real: InsightMode;
+  home: InsightMode;
+  insights: string[];
 }
 
 export default function Dashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
+  const [mode, setMode] = useState<"real" | "home">("real");
   const [recentExpenses, setRecentExpenses] = useState<Record[]>([]);
   const [loading, setLoading] = useState(true);
   const month = format(new Date(), "yyyy-MM");
@@ -66,7 +73,7 @@ export default function Dashboard() {
         const expensesData = await expensesRes.json();
         
         setData(insights);
-        setRecentExpenses(expensesData.slice(-5).reverse());
+        setRecentExpenses(Array.isArray(expensesData) ? expensesData.slice(-5).reverse() : []);
       } catch (error) {
         console.error("Failed to fetch dashboard data:", error);
       } finally {
@@ -83,54 +90,82 @@ export default function Dashboard() {
     <div className="h-64 bg-white/5 rounded-xl" />
   </div>;
 
-  const totalReceived = data?.totalReceived || 0;
-  const remaining = data?.remaining || 0;
+  const activeData = data?.[mode] || {
+    totalReceived: 0,
+    totalSpent: 0,
+    remaining: 0,
+    savingsRate: 0,
+    suggestedDailyLimit: 0,
+    todaySpent: 0,
+    spendByCategory: []
+  };
+
+  const totalReceived = activeData.totalReceived;
+  const remaining = activeData.remaining;
   const remainingPercent = totalReceived > 0 ? (remaining / totalReceived) * 100 : 100;
-  const balanceColor = remainingPercent > 50 ? "text-green-400" : remainingPercent > 20 ? "text-yellow-400" : "text-red-400";
+  const balanceColor = mode === "home" ? "text-secondary" : (remainingPercent > 50 ? "text-green-400" : remainingPercent > 20 ? "text-yellow-400" : "text-red-400");
 
   return (
     <div className="space-y-8 pb-10">
-      <header>
-        <h1 className="text-3xl font-bold font-heading">Dashboard</h1>
-        <p className="text-white/40">{format(new Date(), "MMMM yyyy")}</p>
+      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold font-heading">Dashboard</h1>
+          <p className="text-white/40">{format(new Date(), "MMMM yyyy")}</p>
+        </div>
+        
+        <div className={cn(
+          "flex items-center gap-3 px-4 py-2 rounded-2xl border transition-all duration-500",
+          mode === "real" ? "bg-white/5 border-white/10" : "bg-secondary/10 border-secondary/30 glow-secondary"
+        )}>
+          <div className="flex items-center gap-2">
+            {mode === "real" ? <Eye size={18} className="text-primary" /> : <EyeOff size={18} className="text-secondary" />}
+            <span className={cn("text-sm font-bold", mode === "home" ? "text-secondary shadow-secondary" : "text-white/60")}>
+              {mode === "real" ? "Real Mode" : "Home Mode"}
+            </span>
+          </div>
+          <Switch 
+            checked={mode === "home"}
+            onCheckedChange={(checked: boolean) => setMode(checked ? "home" : "real")}
+          />
+        </div>
       </header>
 
       {/* Stats Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard 
           label="Total Income" 
-          value={`₹${data?.totalReceived || 0}`} 
+          value={`₹${activeData.totalReceived.toLocaleString()}`} 
           icon={<Wallet size={20} />} 
           glow
-          glowColor="cyan"
+          glowColor={mode === "home" ? "violet" : "cyan"}
         />
         <StatCard 
-          label="Total Spent" 
-          value={`₹${data?.totalSpent || 0}`} 
+          label="Spent" 
+          value={`₹${activeData.totalSpent.toLocaleString()}`} 
           icon={<TrendingDown size={20} />} 
         />
         <StatCard 
           label="Balance" 
-          value={`₹${data?.remaining || 0}`} 
+          value={`₹${activeData.remaining.toLocaleString()}`} 
           icon={<CreditCard size={20} />}
           className={balanceColor}
           glow
-          glowColor="violet"
+          glowColor={mode === "home" ? "violet" : "violet"}
         />
         <StatCard 
           label="Savings" 
-          value={`${(data?.savingsRate || 0).toFixed(1)}%`} 
+          value={`${activeData.savingsRate.toFixed(1)}%`} 
           icon={<TrendingUp size={20} />} 
         />
       </div>
 
       {/* Suggested Daily Limit Banner */}
-      {data && data.suggestedDailyLimit > 0 && (
+      {activeData.suggestedDailyLimit > 0 && (
         <div className="glass-card p-4 flex items-center justify-between border-l-4 border-l-primary glow-cyan bg-primary/5">
           <div className="flex items-center gap-3">
             <span className="text-lg">💰</span>
             <p className="text-sm md:text-base font-bold">
-              Spend max <span className="text-primary text-xl">₹{(data?.suggestedDailyLimit || 0).toFixed(0)}</span> today to stay on budget
+              Spend max <span className="text-primary text-xl">₹{activeData.suggestedDailyLimit.toFixed(0)}</span> today to stay on budget
             </p>
           </div>
         </div>
@@ -147,7 +182,7 @@ export default function Dashboard() {
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
-                  data={data?.spendByCategory || []}
+                  data={activeData.spendByCategory}
                   dataKey="total"
                   nameKey="category"
                   cx="50%"
@@ -156,7 +191,7 @@ export default function Dashboard() {
                   outerRadius={80}
                   paddingAngle={5}
                 >
-                  {data?.spendByCategory?.map((_: { category: string; total: number }, index: number) => (
+                  {activeData.spendByCategory.map((_, index: number) => (
                     <Cell key={`cell-${index}`} fill={["#00D4FF", "#7C3AED", "#FF6B6B", "#4ECDC4", "#FFE66D"][index % 5]} />
                   ))}
                 </Pie>
@@ -171,20 +206,19 @@ export default function Dashboard() {
 
         <GlassCard>
           <h3 className="font-bold mb-6 flex items-center gap-2">
-            <TrendingUp size={18} className="text-secondary" />
-            Daily Spend (This Month)
+            <PieChartIcon size={18} className="text-secondary" />
+            Quick Insights
           </h3>
-          <div className="h-[250px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data?.spendByShop || []}>
-                <XAxis dataKey="shop" axisLine={false} tick={{ fill: 'rgba(255,255,255,0.4)', fontSize: 10 }} />
-                <Tooltip 
-                  cursor={{ fill: 'rgba(255,255,255,0.05)' }}
-                  contentStyle={{ background: "#050810", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "12px" }}
-                />
-                <Bar dataKey="total" fill="#00D4FF" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="space-y-4">
+            {data?.insights.map((insight, i) => (
+              <div key={i} className="flex gap-3 p-3 rounded-xl bg-white/5 border border-white/10 text-sm">
+                <span>⚡</span>
+                {insight}
+              </div>
+            ))}
+            {data?.insights.length === 0 && (
+              <p className="text-white/20 text-sm text-center py-10">No specific insights for this month yet.</p>
+            )}
           </div>
         </GlassCard>
       </div>
@@ -203,6 +237,7 @@ export default function Dashboard() {
               <ExpenseRow 
                 key={expense.id} 
                 {...expense}
+                amount={mode === "real" ? expense.amount : expense.reportedAmount}
               />
             ))
           ) : (
