@@ -1,10 +1,14 @@
 import { db } from "@/db";
 import { expenses, income, monthlyBudgets } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { requireApiUser } from "@/lib/auth";
+import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { differenceInDays, endOfMonth, parseISO, format } from "date-fns";
 
 export async function GET(req: Request) {
+  const auth = await requireApiUser();
+  if (auth.errorResponse) return auth.errorResponse;
+
   const { searchParams } = new URL(req.url);
   const month = searchParams.get("month") || format(new Date(), "yyyy-MM");
 
@@ -12,14 +16,14 @@ export async function GET(req: Request) {
     // 1. Income aggregation
     const incomeData = await db.select()
       .from(income)
-      .where(eq(income.month, month));
+      .where(and(eq(income.userId, auth.user.id), eq(income.month, month)));
     
     const totalIncomeReal = incomeData.reduce((sum, i) => sum + i.amount, 0);
     const totalIncomeHome = incomeData.reduce((sum, i) => sum + i.reportedAmount, 0);
 
     // 2. Initial Budget (as fallback or addition)
     const budgetRes = await db.query.monthlyBudgets.findFirst({
-      where: eq(monthlyBudgets.month, month),
+      where: and(eq(monthlyBudgets.userId, auth.user.id), eq(monthlyBudgets.month, month)),
     });
     
     // We assume initial budget is fully "Home" visible
@@ -30,7 +34,7 @@ export async function GET(req: Request) {
     // 3. Daily Expenses
     const dailyExpensesRes = await db.select()
       .from(expenses)
-      .where(eq(expenses.month, month));
+      .where(and(eq(expenses.userId, auth.user.id), eq(expenses.month, month)));
     
     const totalSpentReal = dailyExpensesRes.reduce((sum, e) => sum + e.amount, 0);
     const totalSpentHome = dailyExpensesRes.reduce((sum, e) => sum + e.reportedAmount, 0);
